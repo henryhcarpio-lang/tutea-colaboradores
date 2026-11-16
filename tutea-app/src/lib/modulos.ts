@@ -2,6 +2,7 @@ import {
   CalendarClock,
   CalendarRange,
   Cake,
+  FileSignature,
   FolderOpen,
   Heart,
   House,
@@ -80,6 +81,14 @@ export const MODULOS: Modulo[] = [
       "Las políticas de la empresa (RIT, MOF) y los modelos para tus trámites: vacaciones, renuncia y más.",
     Icono: FolderOpen,
     soloAdmin: false,
+  },
+  {
+    href: "/contratos",
+    etiqueta: "Contratos",
+    detalle:
+      "Contratos vigentes, por vencer y el historial de cada colaborador, con avisos a los 60, 30, 15 y 7 días.",
+    Icono: FileSignature,
+    soloAdmin: true,
   },
   {
     href: "/colaboradores",

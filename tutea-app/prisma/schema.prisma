@@ -53,6 +53,9 @@ model Collaborator {
   id                     String   @id @default(uuid())
   nombre                 String
   area                   Area
+  /// Puesto que ocupa (p. ej. "Asesor de tesis"). Opcional: la planilla real
+  /// no lo trae para todos. Se muestra en el módulo de Contratos.
+  cargo                  String?  @db.VarChar(80)
   /// Data URL base64 de la foto, ya redimensionada a 400x400 en el navegador.
   foto                   String?  @db.Text
   /// Fecha completa: día, mes y año. El día es necesario para el módulo de
@@ -194,6 +197,7 @@ model VacationPeriod {
   usos        VacationUsage[]
 
   @@index([colaboradorId])
+  @@index([hasta])
   @@map("vacation_periods")
 }
 

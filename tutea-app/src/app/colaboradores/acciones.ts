@@ -18,6 +18,7 @@ const FORMATOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
 type CamposColaborador = {
   nombre: string;
   area: Area;
+  cargo: string | null;
   fechaNacimiento: Date | null;
   fechaInicioContrato: Date | null;
   fechaFinContrato: Date | null;
@@ -42,6 +43,9 @@ function validar(datos: FormData): DatosValidados | string {
 
   const area = String(datos.get("area") ?? "");
   if (!LISTA_AREAS.includes(area as Area)) return "Elige un área válida.";
+
+  const cargo = String(datos.get("cargo") ?? "").trim();
+  if (cargo.length > 80) return "El cargo es demasiado largo.";
 
   // La fecha es opcional: la planilla real del equipo no la tiene para todos,
   // y una fecha inventada dispararía un cumpleaños falso.
@@ -120,6 +124,7 @@ function validar(datos: FormData): DatosValidados | string {
   return {
     nombre,
     area: area as Area,
+    cargo: cargo || null,
     fechaNacimiento,
     fechaInicioContrato,
     fechaFinContrato,
@@ -135,6 +140,7 @@ function refrescar() {
   revalidatePath("/cumpleanos");
   revalidatePath("/vidas");
   revalidatePath("/vacaciones");
+  revalidatePath("/contratos");
   revalidatePath("/");
 }
 

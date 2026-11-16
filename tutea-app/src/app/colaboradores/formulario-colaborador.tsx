@@ -10,6 +10,7 @@ import { Avatar } from "@/components/avatar";
 import { EditorBloques } from "@/app/horarios/editor-bloques";
 import { duracionLegible, totalSemanal, type BloqueSimple } from "@/lib/horarios";
 import { diasPorDuracionDeContrato } from "@/lib/vacaciones";
+import { DURACIONES_RAPIDAS, duracionLegible as tiempoDeContrato, finPorDuracion } from "@/lib/contratos";
 import {
   crearColaborador,
   editarColaborador,
@@ -49,6 +50,7 @@ export function FormularioColaborador({
 
   const [nombre, setNombre] = useState(colaborador?.nombre ?? "");
   const [area, setArea] = useState<Area>(colaborador?.area ?? "operativo");
+  const [cargo, setCargo] = useState(colaborador?.cargo ?? "");
   const [foto, setFoto] = useState<string | null>(colaborador?.foto ?? null);
   const [vidas, setVidas] = useState(
     String(colaborador?.vidasMensualesDefault ?? 2),
@@ -200,6 +202,21 @@ export function FormularioColaborador({
           </div>
 
           <div>
+            <label htmlFor="cargo" className="text-sm font-medium">
+              Cargo <span className="font-normal text-texto-suave">(opcional)</span>
+            </label>
+            <input
+              id="cargo"
+              name="cargo"
+              value={cargo}
+              onChange={(e) => setCargo(e.target.value)}
+              maxLength={80}
+              placeholder="Asesor de tesis"
+              className={CLASE_CAMPO}
+            />
+          </div>
+
+          <div>
             <label htmlFor="vidas" className="text-sm font-medium">
               Vidas por mes
             </label>
@@ -268,6 +285,34 @@ export function FormularioColaborador({
               onChange={(e) => setFinContrato(e.target.value)}
               className={CLASE_CAMPO}
             />
+            {/* Tiempo de contrato: elige la duración y el fin se calcula solo. */}
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {DURACIONES_RAPIDAS.map(({ meses, etiqueta }) => {
+                const fin = inicioContrato ? finPorDuracion(inicioContrato, meses) : "";
+                const elegida = Boolean(fin) && fin === finContrato;
+                return (
+                  <button
+                    key={meses}
+                    type="button"
+                    disabled={!inicioContrato}
+                    title={inicioContrato ? undefined : "Primero carga el inicio de contrato"}
+                    onClick={() => setFinContrato(fin)}
+                    className={`rounded-full border px-2.5 py-1 text-xs font-medium disabled:opacity-50 ${
+                      elegida
+                        ? "border-acento bg-acento text-white"
+                        : "border-borde text-texto-suave hover:border-acento hover:text-acento"
+                    }`}
+                  >
+                    {etiqueta}
+                  </button>
+                );
+              })}
+              {inicioContrato && finContrato && finContrato >= inicioContrato && (
+                <span className="text-xs text-texto-suave">
+                  Tiempo: {tiempoDeContrato(inicioContrato, finContrato)}
+                </span>
+              )}
+            </div>
           </div>
 
           <div>

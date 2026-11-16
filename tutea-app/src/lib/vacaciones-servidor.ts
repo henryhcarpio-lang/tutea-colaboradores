@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "./prisma";
 import { hoyEnLima } from "./fecha";
 import { diasPorDuracionDeContrato } from "./vacaciones";
+import { DIAS_POR_VENCER } from "./contratos";
 
 /**
  * Pone el período de vacaciones de UNA persona al día con el contrato que
@@ -167,7 +168,7 @@ export type ContratoPorVencer = { id: string; nombre: string; fechaFinContrato: 
  * el saludo de cumpleaños del layout.
  */
 export async function colaboradoresConContratoPorVencer(
-  dentroDeDias = 30,
+  dentroDeDias = DIAS_POR_VENCER,
 ): Promise<ContratoPorVencer[]> {
   const hoy = hoyEnLima();
   const limite = new Date(hoy);

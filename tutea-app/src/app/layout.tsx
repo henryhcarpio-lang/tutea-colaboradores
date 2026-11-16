@@ -8,6 +8,8 @@ import { calcularCumple } from "@/lib/cumpleanos";
 import { colaboradoresConContratoPorVencer } from "@/lib/vacaciones-servidor";
 import { Navegacion } from "@/components/navegacion";
 import { Confeti } from "@/components/confeti";
+import { AlertasContratos, type AlertaContrato } from "@/components/alertas-contratos";
+import { diasHasta, hitoDe } from "@/lib/contratos";
 
 // Montserrat es una de las dos tipografías del brandbook y está en Google
 // Fonts. La otra, Averta, es comercial: si Tutea tiene la licencia se suma
@@ -53,9 +55,17 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     admin ? colaboradoresConContratoPorVencer() : Promise.resolve([]),
   ]);
 
+  const hoy = hoyEnLima();
+  const alertas: AlertaContrato[] = contratosPorVencer.flatMap((c) => {
+    const fin = new Date(c.fechaFinContrato);
+    const dias = diasHasta(hoy, fin);
+    const hito = hitoDe(dias);
+    return hito ? [{ id: c.id, nombre: c.nombre, fechaFin: c.fechaFinContrato.slice(0, 10), dias, hito }] : [];
+  });
+
   return (
     <html lang="es" className={`${montserrat.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans">
+      <body className="min-h-full font-sans md:flex">
         {/* El saludo vive en el layout, no en la sección de Cumpleaños: el spec
             pide que aparezca "al entrar a la plataforma", sea cual sea la
             página por la que se entra. */}
@@ -63,13 +73,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           nombres={cumpleaneros}
           clave={hoyEnLima().toISOString().slice(0, 10)}
         />
-        <Navegacion admin={admin} avisosVacaciones={contratosPorVencer.length} />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
-          {children}
-        </main>
-        <footer className="border-t border-borde/70 py-6 text-center text-xs text-texto-suave">
-          Tutea · Asesoría e investigación científica
-        </footer>
+        <Navegacion admin={admin} avisosContratos={contratosPorVencer.length} />
+        <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 md:py-10">
+            {admin && <AlertasContratos alertas={alertas} />}
+            {children}
+          </main>
+          <footer className="border-t border-borde/70 py-6 text-center text-xs text-texto-suave">
+            Tutea · Asesoría e investigación científica
+          </footer>
+        </div>
       </body>
     </html>
   );

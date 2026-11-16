@@ -1,13 +1,9 @@
 import Link from "next/link";
 import { esAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import {
-  asegurarPeriodosVacacion,
-  colaboradoresConContratoPorVencer,
-} from "@/lib/vacaciones-servidor";
+import { asegurarPeriodosVacacion } from "@/lib/vacaciones-servidor";
 import { EncabezadoSeccion } from "@/components/seccion";
 import { hoyEnLima } from "@/lib/fecha";
-import { cuentaRegresiva } from "@/lib/cumpleanos";
 import { urlFoto } from "@/lib/foto";
 import { PanelVacaciones, type FilaVacaciones } from "./panel-vacaciones";
 
@@ -26,13 +22,11 @@ export default async function Vacaciones() {
   // Una sola consulta para todo el equipo, sin importar a qué contrato
   // pertenezca el goce. Si alguien tiene dos goces que se pisan, vale el que
   // termina más tarde.
-  const [porVencer, goceDeHoy] = await Promise.all([
-    admin ? colaboradoresConContratoPorVencer() : Promise.resolve([]),
-    prisma.vacationUsage.findMany({
-      where: { fechaInicio: { lte: hoy }, fechaFin: { gte: hoy } },
-      select: { colaboradorId: true, fechaFin: true },
-    }),
-  ]);
+  // (Los contratos por vencer ya avisan en todas las páginas y en Contratos.)
+  const goceDeHoy = await prisma.vacationUsage.findMany({
+    where: { fechaInicio: { lte: hoy }, fechaFin: { gte: hoy } },
+    select: { colaboradorId: true, fechaFin: true },
+  });
   const vuelveDe = new Map<string, Date>();
   for (const g of goceDeHoy) {
     const previo = vuelveDe.get(g.colaboradorId);
@@ -133,36 +127,6 @@ export default async function Vacaciones() {
           )
         }
       />
-
-      {porVencer.length > 0 && (
-        <section className="aparecer mb-8 rounded-2xl border border-peligro/25 bg-peligro-suave p-5">
-          <h2 className="text-sm font-semibold text-peligro">
-            {porVencer.length === 1
-              ? "1 contrato vence este mes"
-              : `${porVencer.length} contratos vencen este mes`}
-          </h2>
-          <ul className="mt-3 space-y-2">
-            {porVencer.map((c) => {
-              const faltan = Math.round(
-                (new Date(c.fechaFinContrato).getTime() - hoy.getTime()) /
-                  (24 * 60 * 60 * 1000),
-              );
-              return (
-                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="font-medium">{c.nombre}</span>
-                  <span className="text-xs font-semibold text-peligro">
-                    vence {cuentaRegresiva(faltan)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-3 text-xs text-texto-suave">
-            Carga el contrato nuevo en la ficha de cada persona para que su cupo
-            siga abierto sin cortes.
-          </p>
-        </section>
-      )}
 
       <PanelVacaciones
         filas={filas}
