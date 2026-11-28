@@ -2,26 +2,58 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { LogIn, LogOut } from "lucide-react";
+import { LogIn, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { MODULOS } from "@/lib/modulos";
 
 /** Puntito rojo de aviso, mismo lenguaje visual en cualquier ícono del menú. */
-function Aviso({ cantidad }: { cantidad: number }) {
+function Aviso({ cantidad, flotante = false }: { cantidad: number; flotante?: boolean }) {
   if (cantidad === 0) return null;
   return (
     <span
       title={`${cantidad} ${cantidad === 1 ? "contrato vence" : "contratos vencen"} pronto`}
-      className="ml-auto grid h-4 min-w-4 place-items-center rounded-full bg-peligro px-1 text-[10px] font-semibold leading-none text-white"
+      className={`${
+        flotante ? "absolute -right-1 -top-1" : "ml-auto"
+      } grid h-4 min-w-4 place-items-center rounded-full bg-peligro px-1 text-[10px] font-semibold leading-none text-white`}
     >
       {cantidad}
     </span>
   );
 }
 
-function Marca() {
+/**
+ * Menú lateral colapsado o no. Se recuerda en el navegador de cada persona
+ * (localStorage) y se lee con useSyncExternalStore para que en el servidor
+ * salga siempre expandido y no haya saltos al hidratar más que el propio.
+ */
+const CLAVE_MENU = "tutea-menu-colapsado";
+const EVENTO_MENU = "tutea-menu-colapsado";
+function suscribirMenu(aviso: () => void) {
+  window.addEventListener(EVENTO_MENU, aviso);
+  window.addEventListener("storage", aviso);
+  return () => {
+    window.removeEventListener(EVENTO_MENU, aviso);
+    window.removeEventListener("storage", aviso);
+  };
+}
+function leerMenu(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_MENU) === "1";
+  } catch {
+    return false;
+  }
+}
+function guardarMenu(colapsado: boolean) {
+  try {
+    localStorage.setItem(CLAVE_MENU, colapsado ? "1" : "0");
+  } catch {}
+  window.dispatchEvent(new Event(EVENTO_MENU));
+}
+
+function Marca({ compacta = false }: { compacta?: boolean }) {
   return (
-    <Link href="/" className="flex shrink-0 items-center gap-2.5">
+    <Link href="/" title="Inicio" className="flex shrink-0 items-center gap-2.5">
       <Image
         src="/tutea-logo.png"
         alt="Tutea"
@@ -30,7 +62,7 @@ function Marca() {
         priority
         className="h-7 w-auto"
       />
-      <span className="leading-tight">
+      <span className={compacta ? "sr-only" : "leading-tight"}>
         <span className="block text-[15px] font-semibold tracking-tight">Tutea</span>
         <span className="block text-xs text-texto-suave">Sistema de TH</span>
       </span>
@@ -38,7 +70,30 @@ function Marca() {
   );
 }
 
-function Sesion({ admin }: { admin: boolean }) {
+function Sesion({ admin, compacta = false }: { admin: boolean; compacta?: boolean }) {
+  if (compacta) {
+    return admin ? (
+      <form action="/api/sesion/salir" method="post">
+        <button
+          type="submit"
+          title="Salir (Admin)"
+          className="grid h-9 w-9 place-items-center rounded-lg text-texto-suave hover:bg-fondo hover:text-texto"
+        >
+          <LogOut aria-hidden size={17} strokeWidth={1.75} />
+          <span className="sr-only">Salir</span>
+        </button>
+      </form>
+    ) : (
+      <Link
+        href="/ingresar"
+        title="Ingresar"
+        className="grid h-9 w-9 place-items-center rounded-lg text-texto-suave hover:bg-fondo hover:text-texto"
+      >
+        <LogIn aria-hidden size={17} strokeWidth={1.75} />
+        <span className="sr-only">Ingresar</span>
+      </Link>
+    );
+  }
   if (!admin) {
     // Discreto a propósito: la puerta de entrada del sistema es la vista
     // pública, no el login.
@@ -86,8 +141,9 @@ export function Navegacion({
   const ruta = usePathname();
   const esActivo = (href: string) => (href === "/" ? ruta === "/" : ruta.startsWith(href));
   const visibles = MODULOS.filter((m) => !m.soloAdmin || admin);
+  const colapsado = useSyncExternalStore(suscribirMenu, leerMenu, () => false);
 
-  const enlaces = (vertical: boolean) =>
+  const enlaces = (vertical: boolean, compacto = false) =>
     visibles.map(({ href, etiqueta, Icono }) => {
       const activo = esActivo(href);
       return (
@@ -95,8 +151,9 @@ export function Navegacion({
           key={href}
           href={href}
           aria-current={activo ? "page" : undefined}
-          className={`flex shrink-0 items-center gap-2.5 rounded-lg text-sm ${
-            vertical ? "px-3 py-2" : "px-3 py-1.5"
+          title={compacto ? etiqueta : undefined}
+          className={`relative flex shrink-0 items-center gap-2.5 rounded-lg text-sm ${
+            compacto ? "h-10 w-10 justify-center" : vertical ? "px-3 py-2" : "px-3 py-1.5"
           } ${
             activo
               ? "bg-acento-suave font-medium text-acento"
@@ -104,8 +161,8 @@ export function Navegacion({
           }`}
         >
           <Icono aria-hidden size={17} strokeWidth={1.75} />
-          {etiqueta}
-          {href === "/contratos" && <Aviso cantidad={avisosContratos} />}
+          <span className={compacto ? "sr-only" : undefined}>{etiqueta}</span>
+          {href === "/contratos" && <Aviso cantidad={avisosContratos} flotante={compacto} />}
         </Link>
       );
     });
@@ -122,13 +179,39 @@ export function Navegacion({
       </header>
 
       {/* Escritorio: barra lateral */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-borde/70 bg-superficie/80 px-4 py-5 md:flex">
-        <div className="px-1">
-          <Marca />
+      <aside
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-borde/70 bg-superficie/80 py-5 transition-[width] duration-200 md:flex ${
+          colapsado ? "w-[72px] items-center px-2" : "w-60 px-4"
+        }`}
+      >
+        <div className={colapsado ? "" : "px-1"}>
+          <Marca compacta={colapsado} />
         </div>
-        <nav className="mt-8 flex flex-1 flex-col gap-0.5 overflow-y-auto">{enlaces(true)}</nav>
-        <div className="border-t border-borde/70 px-1 pt-4">
-          <Sesion admin={admin} />
+        <nav
+          className={`mt-8 flex flex-1 flex-col gap-0.5 overflow-y-auto ${colapsado ? "items-center" : ""}`}
+        >
+          {enlaces(true, colapsado)}
+        </nav>
+        <div
+          className={`flex border-t border-borde/70 pt-3 ${
+            colapsado ? "flex-col items-center gap-1" : "items-center justify-between gap-2 px-1"
+          }`}
+        >
+          <Sesion admin={admin} compacta={colapsado} />
+          <button
+            type="button"
+            onClick={() => guardarMenu(!colapsado)}
+            title={colapsado ? "Expandir menú" : "Colapsar menú"}
+            aria-label={colapsado ? "Expandir menú" : "Colapsar menú"}
+            aria-expanded={!colapsado}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-texto-suave hover:bg-fondo hover:text-texto"
+          >
+            {colapsado ? (
+              <PanelLeftOpen aria-hidden size={18} strokeWidth={1.75} />
+            ) : (
+              <PanelLeftClose aria-hidden size={18} strokeWidth={1.75} />
+            )}
+          </button>
         </div>
       </aside>
     </>
