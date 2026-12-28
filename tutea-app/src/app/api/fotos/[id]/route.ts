@@ -1,3 +1,4 @@
+import { catActivo } from "@/lib/sesion";
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -32,7 +33,8 @@ export async function GET(
   return new NextResponse(Buffer.from(base64, "base64"), {
     headers: {
       "Content-Type": mime,
-      "Cache-Control": "public, max-age=31536000, immutable",
+      // Con el CAT la foto es privada: solo la guarda el navegador, no el CDN.
+      "Cache-Control": `${catActivo() ? "private" : "public"}, max-age=31536000, immutable`,
     },
   });
 }

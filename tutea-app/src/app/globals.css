@@ -183,3 +183,50 @@ button {
     opacity: 0.5;
   }
 }
+
+/* ---- Ambientación mensual del calendario ---- */
+@keyframes amb-cae {
+  0% { transform: translateY(-120px) rotate(0deg); opacity: 0; }
+  20%, 75% { opacity: 0.5; }
+  100% { transform: translate(24px, 160px) rotate(300deg); opacity: 0; }
+}
+@keyframes amb-sube {
+  0% { transform: translateY(140px) rotate(-8deg); opacity: 0; }
+  20%, 75% { opacity: 0.5; }
+  50% { transform: translate(14px, 0) rotate(8deg); }
+  100% { transform: translateY(-140px) rotate(-8deg); opacity: 0; }
+}
+@keyframes amb-gira { to { transform: rotate(360deg); } }
+@keyframes amb-late { 0%, 40%, 100% { transform: scale(1); } 20% { transform: scale(1.08); } }
+@keyframes amb-mece { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes amb-salta { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes amb-ondea { 0%, 100% { transform: skewY(-3deg); } 50% { transform: skewY(3deg) scaleX(0.97); } }
+@keyframes amb-llama { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.88, 1.12); } }
+@keyframes amb-brilla { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes amb-estalla {
+  0% { transform: scale(0.2); opacity: 0; }
+  35%, 65% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+@keyframes amb-choca { 0%, 60%, 100% { transform: rotate(0deg); } 30% { transform: rotate(var(--amb-giro)); } }
+
+.amb-cae { animation: amb-cae 10s linear infinite; }
+.amb-sube { animation: amb-sube 10s linear infinite; }
+.amb-gira { animation: amb-gira 40s linear infinite; }
+.amb-late { animation: amb-late 1.8s ease-in-out infinite; }
+.amb-mece { animation: amb-mece 4.5s ease-in-out infinite; transform-origin: 80px 150px; }
+.amb-salta { animation: amb-salta 2.4s ease-in-out infinite; }
+.amb-ondea { animation: amb-ondea 2.8s ease-in-out infinite; }
+.amb-llama { animation: amb-llama 0.9s ease-in-out infinite; }
+.amb-brilla { animation: amb-brilla 2.2s ease-in-out infinite; }
+.amb-estalla { animation: amb-estalla 2.8s ease-out infinite; }
+.amb-choca-izq { --amb-giro: 5deg; animation: amb-choca 3s ease-in-out infinite; }
+.amb-choca-der { --amb-giro: -5deg; animation: amb-choca 3s ease-in-out infinite; }
+.amb-tarde { animation-delay: -1.1s; }
+
+/* Sin movimiento la ambientación queda como un dibujo quieto, no desaparece. */
+@media (prefers-reduced-motion: reduce) {
+  [class*="amb-"] { animation: none; }
+  .amb-cae,
+  .amb-sube { opacity: 0.4; }
+}

@@ -6,6 +6,9 @@ import type { EstadoEvento } from "@prisma/client";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { DIAS_SEMANA, aFechaISO } from "@/lib/calendario";
 import { ESTADOS_EVENTO } from "@/lib/estado-evento";
+import { ambientacionesDelMes } from "@/lib/ambientacion";
+import { PortadaMes } from "@/components/ambientacion/portada-mes";
+import { Figura } from "@/components/ambientacion/figuras";
 import { FormularioEvento } from "./formulario-evento";
 import { DetalleEvento } from "./detalle-evento";
 
@@ -41,6 +44,8 @@ export function CalendarioMensual({
   hrefSiguiente,
   hrefHoy,
   hoy,
+  mes,
+  ambientacionInicial,
   admin,
 }: {
   etiqueta: string;
@@ -51,9 +56,16 @@ export function CalendarioMensual({
   hrefHoy: string;
   /** Hoy en Lima, YYYY-MM-DD: valor por defecto al crear desde el botón de arriba. */
   hoy: string;
+  /** 1 a 12: decide la ambientación. */
+  mes: number;
+  /** Qué motivo abre primero cuando el mes tiene más de uno. */
+  ambientacionInicial: number;
   admin: boolean;
 }) {
   const [panel, setPanel] = useState<Panel>(null);
+  const [motivo, setMotivo] = useState(ambientacionInicial);
+  const ambientaciones = ambientacionesDelMes(mes);
+  const ambiente = ambientaciones[motivo];
 
   const eventosPorDia = new Map<string, Evento[]>();
   for (const ev of eventos) {
@@ -69,6 +81,8 @@ export function CalendarioMensual({
 
   return (
     <div className="space-y-4">
+      <PortadaMes ambientaciones={ambientaciones} activa={motivo} onElegir={setMotivo} />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <Link
@@ -109,11 +123,14 @@ export function CalendarioMensual({
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-borde bg-superficie">
-        <div className="grid grid-cols-7 border-b border-borde bg-fondo/60">
+        <div
+          className="grid grid-cols-7 border-b border-borde"
+          style={{ background: ambiente.suave, color: ambiente.color }}
+        >
           {DIAS_SEMANA.map((d) => (
             <div
               key={d}
-              className="p-2 text-center text-xs font-semibold uppercase tracking-wide text-texto-suave"
+              className="p-2 text-center text-xs font-semibold uppercase tracking-wide"
             >
               {d}
             </div>
@@ -128,6 +145,10 @@ export function CalendarioMensual({
             {fila.map((celda) => {
               const eventosDia = eventosPorDia.get(aFechaISO(celda.fecha)) ?? [];
               const visibles = eventosDia.slice(0, MAX_VISIBLES);
+              // El día del motivo se pinta aunque su evento quede en "+N más".
+              const destacado =
+                celda.delMesActual &&
+                eventosDia.some((ev) => ambiente.destaca.test(ev.titulo));
               const restantes = eventosDia.length - visibles.length;
 
               return (
@@ -136,6 +157,14 @@ export function CalendarioMensual({
                   className={`group min-h-24 border-r border-borde p-1.5 last:border-r-0 sm:min-h-28 ${
                     celda.delMesActual ? "" : "bg-fondo/30"
                   }`}
+                  style={
+                    destacado
+                      ? {
+                          background: ambiente.suave,
+                          boxShadow: `inset 0 0 0 2px ${ambiente.color}`,
+                        }
+                      : undefined
+                  }
                 >
                   <div className="flex items-center justify-between">
                     <span
@@ -149,6 +178,14 @@ export function CalendarioMensual({
                     >
                       {celda.dia}
                     </span>
+                    {destacado && (
+                      <Figura
+                        id={ambiente.figuras[0]}
+                        tamano={18}
+                        color={ambiente.color}
+                        className="amb-salta ml-1 mr-auto"
+                      />
+                    )}
                     {admin && (
                       <button
                         type="button"

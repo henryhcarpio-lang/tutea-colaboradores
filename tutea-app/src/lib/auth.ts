@@ -1,14 +1,24 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { cookies } from "next/headers";
+import {
+  abrirSesion,
+  catActivo,
+  COOKIE_SESION,
+  DURACION_SESION_S,
+  igualSeguro,
+  type Sesion,
+} from "@/lib/sesion";
 
+// Con el CAT activo (ver sesion.ts) la identidad y el rol vienen de allá. Lo de
+// la clave única de abajo solo rige mientras no esté configurado:
+//
 // Autenticación deliberadamente mínima: una sola clave de administrador
 // compartida por gerencia, sin gestión de usuarios individuales (§2 del spec).
 // La sesión es una cookie httpOnly firmada con HMAC, no un JWT ni una tabla de
 // sesiones: no hay nada por usuario que guardar.
 
 const NOMBRE_COOKIE = "tutea_admin";
-const DURACION_SESION_S = 60 * 60 * 12; // 12 h: una jornada de trabajo
 
 function secreto(): string {
   const valor = process.env.SESSION_SECRET;
@@ -34,14 +44,6 @@ function firmar(expiraEn: number): string {
   return createHmac("sha256", secreto()).update(String(expiraEn)).digest("hex");
 }
 
-/** Comparación en tiempo constante; evita filtrar la clave por temporización. */
-function igualSeguro(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
-}
-
 export function claveEsValida(intento: string): boolean {
   return igualSeguro(intento, claveAdmin());
 }
@@ -61,10 +63,19 @@ export async function iniciarSesionAdmin(): Promise<void> {
 export async function cerrarSesionAdmin(): Promise<void> {
   const almacen = await cookies();
   almacen.delete(NOMBRE_COOKIE);
+  almacen.delete(COOKIE_SESION);
+}
+
+/** Quién entró por el CAT; null si nadie o si el CAT no está activo. */
+export async function sesionActual(): Promise<Sesion | null> {
+  if (!catActivo()) return null;
+  return abrirSesion((await cookies()).get(COOKIE_SESION)?.value);
 }
 
 /** Única fuente de verdad sobre si quien mira puede editar. */
 export async function esAdmin(): Promise<boolean> {
+  if (catActivo()) return (await sesionActual())?.admin ?? false;
+
   const cookie = (await cookies()).get(NOMBRE_COOKIE)?.value;
   if (!cookie) return false;
 

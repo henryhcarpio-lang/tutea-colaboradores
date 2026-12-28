@@ -9,6 +9,7 @@ import {
   parseMes,
   semanasDelMes,
 } from "@/lib/calendario";
+import { indiceVigente } from "@/lib/ambientacion";
 import { CalendarioMensual, type Evento } from "./calendario-mensual";
 
 export const metadata = { title: "Calendario" };
@@ -44,6 +45,7 @@ export default async function Calendario({
 
   const anterior = mesAdyacente(anio, mes, -1);
   const siguiente = mesAdyacente(anio, mes, 1);
+  const hoy = hoyEnLima().toISOString().slice(0, 10);
 
   return (
     <>
@@ -52,6 +54,8 @@ export default async function Calendario({
         descripcion="Eventos de la empresa: feriados, campañas e hitos del mes."
       />
       <CalendarioMensual
+        // Cada mes arranca de cero: con su motivo vigente y sin panel abierto.
+        key={claveMes(anio, mes)}
         etiqueta={etiquetaMes(anio, mes)}
         semanas={semanas.map((fila) =>
           fila.map((c) => ({ ...c, fecha: c.fecha.toISOString() })),
@@ -60,7 +64,9 @@ export default async function Calendario({
         hrefAnterior={`/calendario?mes=${claveMes(anterior.anio, anterior.mes)}`}
         hrefSiguiente={`/calendario?mes=${claveMes(siguiente.anio, siguiente.mes)}`}
         hrefHoy="/calendario"
-        hoy={hoyEnLima().toISOString().slice(0, 10)}
+        hoy={hoy}
+        mes={mes}
+        ambientacionInicial={indiceVigente(anio, mes, hoy)}
         admin={admin}
       />
     </>

@@ -31,7 +31,10 @@ export function esperaRestanteMs(): number {
  *
  * Devuelve una función para cortarla antes de tiempo (al desmontar).
  */
-export function lanzarConfeti(duracionMs = 2600): () => void {
+export function lanzarConfeti(
+  duracionMs = 2600,
+  colores: string[] = COLORES_CONFETI,
+): () => void {
   if (prefiereMenosMovimiento()) return () => {};
 
   // Se ignoran los toques repetidos dentro de la ventana de espera.
@@ -47,7 +50,7 @@ export function lanzarConfeti(duracionMs = 2600): () => void {
     spread: 100,
     startVelocity: 45,
     origin: { y: 0.6 },
-    colors: COLORES_CONFETI,
+    colors: colores,
   });
 
   let vivo = true;
@@ -61,7 +64,7 @@ export function lanzarConfeti(duracionMs = 2600): () => void {
       spread: 80,
       startVelocity: 42,
       origin: { x: 0, y: 0.75 },
-      colors: COLORES_CONFETI,
+      colors: colores,
     });
     confetti({
       particleCount: 9,
@@ -69,7 +72,7 @@ export function lanzarConfeti(duracionMs = 2600): () => void {
       spread: 80,
       startVelocity: 42,
       origin: { x: 1, y: 0.75 },
-      colors: COLORES_CONFETI,
+      colors: colores,
     });
     if (Date.now() < fin) requestAnimationFrame(disparar);
   };

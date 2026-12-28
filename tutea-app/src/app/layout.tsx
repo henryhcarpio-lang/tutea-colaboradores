@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 import "./globals.css";
-import { esAdmin } from "@/lib/auth";
+import { esAdmin, sesionActual } from "@/lib/auth";
+import { catActivo } from "@/lib/sesion";
 import { prisma } from "@/lib/prisma";
 import { hoyEnLima } from "@/lib/fecha";
 import { calcularCumple } from "@/lib/cumpleanos";
@@ -45,6 +46,16 @@ async function cumpleanerosDeHoy(): Promise<string[]> {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const sesion = await sesionActual();
+  // Sin sesión del CAT solo se llega a /ingresar: ni menú ni nombres del equipo.
+  if (catActivo() && !sesion) {
+    return (
+      <html lang="es" className={`${montserrat.variable} h-full antialiased`}>
+        <body className="min-h-full px-4 font-sans">{children}</body>
+      </html>
+    );
+  }
+
   const admin = await esAdmin();
   // El aviso de contratos por vencer solo importa —y solo se consulta— para
   // quien puede hacer algo al respecto. Se calcula acá, no solo en
@@ -73,7 +84,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           nombres={cumpleaneros}
           clave={hoyEnLima().toISOString().slice(0, 10)}
         />
-        <Navegacion admin={admin} avisosContratos={contratosPorVencer.length} />
+        <Navegacion admin={admin} usuario={sesion?.nombre} avisosContratos={contratosPorVencer.length} />
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 md:py-10">
             {admin && <AlertasContratos alertas={alertas} />}

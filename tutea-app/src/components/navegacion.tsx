@@ -70,13 +70,24 @@ function Marca({ compacta = false }: { compacta?: boolean }) {
   );
 }
 
-function Sesion({ admin, compacta = false }: { admin: boolean; compacta?: boolean }) {
+function Sesion({
+  admin,
+  usuario,
+  compacta = false,
+}: {
+  admin: boolean;
+  /** Nombre de quien entró por el CAT, si entró por ahí. */
+  usuario?: string;
+  compacta?: boolean;
+}) {
+  const dentro = admin || Boolean(usuario);
+  const rotulo = usuario ? usuario.split(/\s+/)[0] : "Admin";
   if (compacta) {
-    return admin ? (
+    return dentro ? (
       <form action="/api/sesion/salir" method="post">
         <button
           type="submit"
-          title="Salir (Admin)"
+          title={`Salir (${rotulo})`}
           className="grid h-9 w-9 place-items-center rounded-lg text-texto-suave hover:bg-fondo hover:text-texto"
         >
           <LogOut aria-hidden size={17} strokeWidth={1.75} />
@@ -94,7 +105,7 @@ function Sesion({ admin, compacta = false }: { admin: boolean; compacta?: boolea
       </Link>
     );
   }
-  if (!admin) {
+  if (!dentro) {
     // Discreto a propósito: la puerta de entrada del sistema es la vista
     // pública, no el login.
     return (
@@ -109,8 +120,11 @@ function Sesion({ admin, compacta = false }: { admin: boolean; compacta?: boolea
   }
   return (
     <div className="flex items-center gap-3">
-      <span className="rounded-full bg-acento-suave px-2.5 py-1 text-xs font-medium text-acento">
-        Admin
+      <span
+        title={usuario ? `${usuario}${admin ? " · administra" : ""}` : undefined}
+        className="max-w-28 truncate rounded-full bg-acento-suave px-2.5 py-1 text-xs font-medium text-acento"
+      >
+        {rotulo}
       </span>
       <form action="/api/sesion/salir" method="post">
         <button
@@ -132,9 +146,11 @@ function Sesion({ admin, compacta = false }: { admin: boolean; compacta?: boolea
  */
 export function Navegacion({
   admin,
+  usuario,
   avisosContratos,
 }: {
   admin: boolean;
+  usuario?: string;
   /** Contratos que vencen en los próximos 60 días; se marca en Contratos. */
   avisosContratos: number;
 }) {
@@ -173,7 +189,7 @@ export function Navegacion({
       <header className="border-b border-borde/70 bg-superficie/80 backdrop-blur md:hidden">
         <div className="flex items-center justify-between gap-4 px-4 py-3">
           <Marca />
-          <Sesion admin={admin} />
+          <Sesion admin={admin} usuario={usuario} />
         </div>
         <nav className="flex items-center gap-1 overflow-x-auto px-3 pb-2">{enlaces(false)}</nav>
       </header>
@@ -197,7 +213,7 @@ export function Navegacion({
             colapsado ? "flex-col items-center gap-1" : "items-center justify-between gap-2 px-1"
           }`}
         >
-          <Sesion admin={admin} compacta={colapsado} />
+          <Sesion admin={admin} usuario={usuario} compacta={colapsado} />
           <button
             type="button"
             onClick={() => guardarMenu(!colapsado)}
