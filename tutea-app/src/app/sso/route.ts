@@ -38,7 +38,9 @@ export async function GET(peticion: NextRequest) {
       sellarSesion({
         email,
         nombre: String(payload.name || email),
-        admin: payload.role === "admin",
+        // Administra quien tiene el rol en este sistema o es administrador del
+        // CAT: ahí una fila "usuario" le gana al permiso general de gerencia.
+        admin: payload.role === "admin" || payload.cat_admin === true,
         expiraEn: Date.now() + DURACION_SESION_S * 1000,
       }),
       {

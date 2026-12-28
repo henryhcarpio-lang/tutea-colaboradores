@@ -29,7 +29,7 @@ Queda en http://localhost:3000. La clave de admin es la que pongas en
 | `DIRECT_URL` | Conexión *directa* de Supabase (puerto 5432), para migrar |
 | `ADMIN_PASSWORD` | Clave única de gerencia |
 | `SESSION_SECRET` | Secreto para firmar la cookie de sesión |
-| `CAT_SSO_SECRET` | Opcional. Activa el ingreso por el CAT como única entrada; el rol `admin` del CAT puede editar y los demás solo ven. Quitarla vuelve a la vista pública con clave |
+| `CAT_SSO_SECRET` | Opcional. Activa el ingreso por el CAT como única entrada; edita quien tiene rol `admin` en este sistema o es administrador del CAT, y los demás solo ven. Quitarla vuelve a la vista pública con clave |
 | `CAT_URL` | Opcional. Dirección del CAT (por defecto, `https://cat-tutea.vercel.app`) |
 
 Generar el secreto:

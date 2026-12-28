@@ -12,7 +12,7 @@ export const APP_CAT = "talento-humano";
 export type Sesion = {
   email: string;
   nombre: string;
-  /** Rol "admin" en el CAT para este sistema: puede crear y editar. */
+  /** Rol "admin" en este sistema o administrador del CAT: puede crear y editar. */
   admin: boolean;
   expiraEn: number;
 };
