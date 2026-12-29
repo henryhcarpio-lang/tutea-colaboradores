@@ -24,7 +24,7 @@ export default async function Inicio() {
       <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-texto-suave">
         {admin
           ? "Estás con la sesión de administrador: puedes crear, editar y eliminar."
-          : "Aquí tienes a mano tu horario, tus vidas del mes, quién está de vacaciones, los cumpleaños que se vienen y los documentos de la empresa."}
+          : "Aquí tienes a mano tu horario, tus vidas del mes, los cumpleaños que se vienen y los documentos de la empresa."}
       </p>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

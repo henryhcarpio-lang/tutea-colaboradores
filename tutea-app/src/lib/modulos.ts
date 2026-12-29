@@ -70,9 +70,9 @@ export const MODULOS: Modulo[] = [
     href: "/vacaciones",
     etiqueta: "Vacaciones",
     detalle:
-      "Quién está de vacaciones hoy. Gerencia ve además el saldo de cada contrato.",
+      "Quién está de vacaciones hoy y el saldo de cada contrato.",
     Icono: Plane,
-    soloAdmin: false,
+    soloAdmin: true,
   },
   {
     href: "/documentos",

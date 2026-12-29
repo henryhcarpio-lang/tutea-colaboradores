@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { esAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -10,7 +11,8 @@ import { PanelVacaciones, type FilaVacaciones } from "./panel-vacaciones";
 export const metadata = { title: "Vacaciones" };
 
 export default async function Vacaciones() {
-  const admin = await esAdmin();
+  // Solo para gerencia: el equipo no ve quién está de vacaciones ni los saldos.
+  if (!(await esAdmin())) redirect("/");
 
   // Igual que Vidas: sin cron, el corte se hace perezosamente al entrar al
   // módulo, comparando el contrato declarado contra el período abierto.
@@ -111,26 +113,20 @@ export default async function Vacaciones() {
     <>
       <EncabezadoSeccion
         titulo="Vacaciones"
-        descripcion={
-          admin
-            ? "Días de cada colaborador en su contrato actual: cuántos tiene, cuántos usó y qué fechas tomó."
-            : "Quién está de vacaciones hoy."
-        }
+        descripcion="Días de cada colaborador en su contrato actual: cuántos tiene, cuántos usó y qué fechas tomó."
         acciones={
-          admin && (
-            <Link
-              href="/vacaciones/historial"
-              className="rounded-xl border border-borde px-3 py-2 text-sm hover:bg-superficie"
-            >
-              Ver contratos anteriores
-            </Link>
-          )
+          <Link
+            href="/vacaciones/historial"
+            className="rounded-xl border border-borde px-3 py-2 text-sm hover:bg-superficie"
+          >
+            Ver contratos anteriores
+          </Link>
         }
       />
 
       <PanelVacaciones
         filas={filas}
-        admin={admin}
+        admin
         hoy={hoy.toISOString().slice(0, 10)}
       />
     </>

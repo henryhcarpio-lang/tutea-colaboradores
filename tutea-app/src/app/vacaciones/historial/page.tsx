@@ -15,7 +15,7 @@ export default async function HistorialVacaciones({
 }) {
   // Igual que Colaboradores: el detalle de contratos y goces de cada persona
   // no es para todo el equipo, solo para quien gestiona las vacaciones.
-  if (!(await esAdmin())) redirect("/vacaciones");
+  if (!(await esAdmin())) redirect("/");
 
   // La ficha del colaborador enlaza aquí con su id, para caer directo en su
   // historial en vez de tener que buscarlo en el selector.
