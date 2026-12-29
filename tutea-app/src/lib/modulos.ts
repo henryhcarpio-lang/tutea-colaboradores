@@ -99,6 +99,3 @@ export const MODULOS: Modulo[] = [
     soloAdmin: true,
   },
 ];
-
-/** Los que se muestran como tarjetas en la portada (Inicio no se incluye). */
-export const MODULOS_PORTADA = MODULOS.filter((m) => m.href !== "/");

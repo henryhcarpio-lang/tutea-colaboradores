@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { LogIn, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LogIn, LogOut, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
+import { FotoUsuario } from "@/components/foto-usuario";
+import { modulosEnOrden } from "@/lib/menu";
 import { MODULOS } from "@/lib/modulos";
 
 /** Puntito rojo de aviso, mismo lenguaje visual en cualquier ícono del menú. */
@@ -70,72 +72,77 @@ function Marca({ compacta = false }: { compacta?: boolean }) {
   );
 }
 
+export type Usuario = { nombre: string; fotos: string[] };
+
 function Sesion({
   admin,
   usuario,
   compacta = false,
 }: {
   admin: boolean;
-  /** Nombre de quien entró por el CAT, si entró por ahí. */
-  usuario?: string;
+  /** Quien entró por el CAT, si entró por ahí. */
+  usuario?: Usuario;
   compacta?: boolean;
 }) {
-  const dentro = admin || Boolean(usuario);
-  const rotulo = usuario ? usuario.split(/\s+/)[0] : "Admin";
-  if (compacta) {
-    return dentro ? (
-      <form action="/api/sesion/salir" method="post">
+  if (!admin && !usuario) {
+    // Discreto a propósito: sin el CAT, la puerta de entrada es la vista
+    // pública, no el login.
+    return (
+      <Link
+        href="/ingresar"
+        title="Ingresar"
+        className={`flex items-center gap-1.5 rounded-lg text-sm text-texto-suave hover:text-texto ${compacta ? "h-9 w-9 justify-center" : ""}`}
+      >
+        <LogIn aria-hidden size={16} strokeWidth={1.75} />
+        <span className={compacta ? "sr-only" : undefined}>Ingresar</span>
+      </Link>
+    );
+  }
+
+  const nombre = usuario?.nombre ?? "Admin";
+  return (
+    <div className={`flex min-w-0 items-center gap-2 ${compacta ? "flex-col" : ""}`}>
+      <span title={nombre} className="shrink-0">
+        <FotoUsuario nombre={nombre} fotos={usuario?.fotos ?? []} />
+      </span>
+      <span className={compacta ? "sr-only" : "min-w-0 leading-tight"}>
+        <span className="block max-w-24 truncate text-sm font-semibold">
+          {nombre.split(/\s+/)[0]}
+        </span>
+        {admin && usuario && (
+          <span className="block text-[11px] text-texto-suave">Administra</span>
+        )}
+      </span>
+      <form action="/api/sesion/salir" method="post" className="shrink-0">
         <button
           type="submit"
-          title={`Salir (${rotulo})`}
+          title="Salir"
           className="grid h-9 w-9 place-items-center rounded-lg text-texto-suave hover:bg-fondo hover:text-texto"
         >
           <LogOut aria-hidden size={17} strokeWidth={1.75} />
           <span className="sr-only">Salir</span>
         </button>
       </form>
-    ) : (
-      <Link
-        href="/ingresar"
-        title="Ingresar"
-        className="grid h-9 w-9 place-items-center rounded-lg text-texto-suave hover:bg-fondo hover:text-texto"
-      >
-        <LogIn aria-hidden size={17} strokeWidth={1.75} />
-        <span className="sr-only">Ingresar</span>
-      </Link>
-    );
-  }
-  if (!dentro) {
-    // Discreto a propósito: la puerta de entrada del sistema es la vista
-    // pública, no el login.
-    return (
-      <Link
-        href="/ingresar"
-        className="flex items-center gap-1.5 text-sm text-texto-suave hover:text-texto"
-      >
-        <LogIn aria-hidden size={16} strokeWidth={1.75} />
-        Ingresar
-      </Link>
-    );
-  }
-  return (
-    <div className="flex items-center gap-3">
-      <span
-        title={usuario ? `${usuario}${admin ? " · administra" : ""}` : undefined}
-        className="max-w-28 truncate rounded-full bg-acento-suave px-2.5 py-1 text-xs font-medium text-acento"
-      >
-        {rotulo}
-      </span>
-      <form action="/api/sesion/salir" method="post">
-        <button
-          type="submit"
-          className="flex items-center gap-1.5 text-sm text-texto-suave hover:text-texto"
-        >
-          <LogOut aria-hidden size={16} strokeWidth={1.75} />
-          Salir
-        </button>
-      </form>
     </div>
+  );
+}
+
+/** Acceso a la configuración: abajo en la barra, arriba en el celular. */
+function Ajustes({ activo, conTexto = false }: { activo: boolean; conTexto?: boolean }) {
+  return (
+    <Link
+      href="/configuracion"
+      title="Configuración"
+      aria-current={activo ? "page" : undefined}
+      className={`flex h-9 shrink-0 items-center gap-2.5 rounded-lg text-sm ${
+        conTexto ? "px-3" : "w-9 justify-center"
+      } ${
+        activo ? "bg-acento-suave text-acento" : "text-texto-suave hover:bg-fondo hover:text-texto"
+      }`}
+    >
+      <Settings aria-hidden size={17} strokeWidth={1.75} />
+      <span className={conTexto ? undefined : "sr-only"}>Configuración</span>
+    </Link>
   );
 }
 
@@ -147,16 +154,21 @@ function Sesion({
 export function Navegacion({
   admin,
   usuario,
+  orden,
   avisosContratos,
 }: {
   admin: boolean;
-  usuario?: string;
+  usuario?: Usuario;
+  /** Rutas en el orden que eligió la persona en Configuración. */
+  orden: string[];
   /** Contratos que vencen en los próximos 60 días; se marca en Contratos. */
   avisosContratos: number;
 }) {
   const ruta = usePathname();
   const esActivo = (href: string) => (href === "/" ? ruta === "/" : ruta.startsWith(href));
-  const visibles = MODULOS.filter((m) => !m.soloAdmin || admin);
+  const visibles = [...MODULOS.filter((m) => m.href === "/"), ...modulosEnOrden(orden)].filter(
+    (m) => !m.soloAdmin || admin,
+  );
   const colapsado = useSyncExternalStore(suscribirMenu, leerMenu, () => false);
 
   const enlaces = (vertical: boolean, compacto = false) =>
@@ -189,7 +201,10 @@ export function Navegacion({
       <header className="border-b border-borde/70 bg-superficie/80 backdrop-blur md:hidden">
         <div className="flex items-center justify-between gap-4 px-4 py-3">
           <Marca />
-          <Sesion admin={admin} usuario={usuario} />
+          <div className="flex min-w-0 items-center gap-1">
+            <Ajustes activo={esActivo("/configuracion")} />
+            <Sesion admin={admin} usuario={usuario} />
+          </div>
         </div>
         <nav className="flex items-center gap-1 overflow-x-auto px-3 pb-2">{enlaces(false)}</nav>
       </header>
@@ -210,10 +225,12 @@ export function Navegacion({
         </nav>
         <div
           className={`flex border-t border-borde/70 pt-3 ${
-            colapsado ? "flex-col items-center gap-1" : "items-center justify-between gap-2 px-1"
+            colapsado ? "flex-col items-center gap-1" : "flex-col gap-2"
           }`}
         >
           <Sesion admin={admin} usuario={usuario} compacta={colapsado} />
+          <div className={`flex items-center ${colapsado ? "flex-col" : "justify-between"}`}>
+          <Ajustes activo={esActivo("/configuracion")} conTexto={!colapsado} />
           <button
             type="button"
             onClick={() => guardarMenu(!colapsado)}
@@ -228,6 +245,7 @@ export function Navegacion({
               <PanelLeftClose aria-hidden size={18} strokeWidth={1.75} />
             )}
           </button>
+          </div>
         </div>
       </aside>
     </>

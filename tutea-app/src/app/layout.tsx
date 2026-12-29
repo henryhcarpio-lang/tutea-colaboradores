@@ -3,6 +3,10 @@ import { Montserrat } from "next/font/google";
 import "./globals.css";
 import { esAdmin, sesionActual } from "@/lib/auth";
 import { catActivo } from "@/lib/sesion";
+import { cookies } from "next/headers";
+import { COOKIE_MENU, ordenar } from "@/lib/menu";
+import { fotosDeUsuario } from "@/lib/foto-usuario";
+import { AvisosEscritorio } from "@/components/avisos-escritorio";
 import { prisma } from "@/lib/prisma";
 import { hoyEnLima } from "@/lib/fecha";
 import { calcularCumple } from "@/lib/cumpleanos";
@@ -61,9 +65,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // quien puede hacer algo al respecto. Se calcula acá, no solo en
   // /vacaciones, para que la alerta llegue a gerencia entre en la página que
   // entre, como el saludo de cumpleaños.
-  const [cumpleaneros, contratosPorVencer] = await Promise.all([
+  const [cumpleaneros, contratosPorVencer, fotos, galletas] = await Promise.all([
     cumpleanerosDeHoy(),
     admin ? colaboradoresConContratoPorVencer() : Promise.resolve([]),
+    sesion ? fotosDeUsuario(sesion) : Promise.resolve([]),
+    cookies(),
   ]);
 
   const hoy = hoyEnLima();
@@ -84,7 +90,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           nombres={cumpleaneros}
           clave={hoyEnLima().toISOString().slice(0, 10)}
         />
-        <Navegacion admin={admin} usuario={sesion?.nombre} avisosContratos={contratosPorVencer.length} />
+        <AvisosEscritorio />
+        <Navegacion
+          admin={admin}
+          usuario={sesion ? { nombre: sesion.nombre, fotos } : undefined}
+          orden={ordenar(galletas.get(COOKIE_MENU)?.value)}
+          avisosContratos={contratosPorVencer.length}
+        />
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 md:py-10">
             {admin && <AlertasContratos alertas={alertas} />}

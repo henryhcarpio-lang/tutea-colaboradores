@@ -9,6 +9,13 @@ import {
   sellarSesion,
 } from "@/lib/sesion";
 
+/** Solo direcciones https y cortas: va dentro de la cookie de sesión. */
+function fotoDelCat(valor: unknown): string | undefined {
+  return typeof valor === "string" && /^https:\/\//.test(valor) && valor.length <= 1000
+    ? valor
+    : undefined;
+}
+
 /**
  * Llegada desde el CAT: trae un pase firmado que dura 60 segundos. Se verifica
  * y se cambia por la sesión propia. El rol lo decide el CAT; acá no hay tabla
@@ -38,6 +45,7 @@ export async function GET(peticion: NextRequest) {
       sellarSesion({
         email,
         nombre: String(payload.name || email),
+        foto: fotoDelCat(payload.picture),
         // Administra quien tiene el rol en este sistema o es administrador del
         // CAT: ahí una fila "usuario" le gana al permiso general de gerencia.
         admin: payload.role === "admin" || payload.cat_admin === true,

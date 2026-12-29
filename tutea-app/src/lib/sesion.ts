@@ -12,6 +12,8 @@ export const APP_CAT = "talento-humano";
 export type Sesion = {
   email: string;
   nombre: string;
+  /** Foto de perfil del CAT, si tiene. */
+  foto?: string;
   /** Rol "admin" en este sistema o administrador del CAT: puede crear y editar. */
   admin: boolean;
   expiraEn: number;

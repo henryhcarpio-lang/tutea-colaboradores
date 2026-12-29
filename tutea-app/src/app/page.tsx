@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { esAdmin } from "@/lib/auth";
+import { cookies } from "next/headers";
+import { esAdmin, sesionActual } from "@/lib/auth";
+import { COOKIE_MENU, modulosEnOrden, ordenar } from "@/lib/menu";
 import { mesPeriodoActual, etiquetaMesPeriodo } from "@/lib/fecha";
-import { MODULOS_PORTADA } from "@/lib/modulos";
 
 export default async function Inicio() {
   const admin = await esAdmin();
+  const sesion = await sesionActual();
+  const modulos = modulosEnOrden(ordenar((await cookies()).get(COOKIE_MENU)?.value));
 
   return (
     <div className="aparecer">
@@ -13,7 +16,7 @@ export default async function Inicio() {
         Sistema de TH · Tutea
       </p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-        Bienvenido, colaborador
+        {sesion ? `Hola, ${sesion.nombre.split(/\s+/)[0]}` : "Bienvenido, colaborador"}
       </h1>
       <p className="mt-1 text-sm text-texto-suave">
         {etiquetaMesPeriodo(mesPeriodoActual())}
@@ -21,11 +24,11 @@ export default async function Inicio() {
       <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-texto-suave">
         {admin
           ? "Estás con la sesión de administrador: puedes crear, editar y eliminar."
-          : "Aquí tienes a mano tu horario, tus vidas del mes, quién está de vacaciones, los cumpleaños que se vienen y los documentos de la empresa. Entras y consultas: no hace falta clave ni crear una cuenta."}
+          : "Aquí tienes a mano tu horario, tus vidas del mes, quién está de vacaciones, los cumpleaños que se vienen y los documentos de la empresa."}
       </p>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {MODULOS_PORTADA.filter((m) => !m.soloAdmin || admin).map(
+        {modulos.filter((m) => !m.soloAdmin || admin).map(
           ({ href, etiqueta, detalle, Icono }) => (
             <Link
               key={href}
